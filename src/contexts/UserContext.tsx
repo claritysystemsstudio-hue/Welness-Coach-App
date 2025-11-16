@@ -1,35 +1,79 @@
-import React, { createContext, useMemo, useState } from 'react';
+import React, { createContext, useMemo, useReducer } from 'react';
 
-export type Goals = 'fitness' | 'mental health' | 'nutrition' | 'sleep';
+export type GoalOption =
+  | 'Weight Loss'
+  | 'Stress Reduction'
+  | 'Better Sleep'
+  | 'Muscle Gain'
+  | 'Flexibility'
+  | 'Mental Clarity';
 
-export type Profile = {
-  name: string;
-  age: string;
-  goals: Goals[];
+export type FitnessLevel = 'beginner' | 'intermediate' | 'advanced';
+export type Focus = 'physical' | 'mental' | 'both';
+
+export type UserPreferences = {
+  fitnessLevel: FitnessLevel;
+  focus: Focus;
 };
+
+export type UserProfile = {
+  name: string;
+  age: number | null;
+  goals: GoalOption[];
+  preferences: UserPreferences;
+};
+
+type ProfileAction =
+  | { type: 'SET_NAME'; payload: string }
+  | { type: 'SET_AGE'; payload: number | null }
+  | { type: 'SET_GOALS'; payload: GoalOption[] }
+  | { type: 'SET_PREFERENCES'; payload: Partial<UserPreferences> }
+  | { type: 'SET_PROFILE'; payload: Partial<UserProfile> }
+  | { type: 'RESET_PROFILE' };
 
 export type UserContextValue = {
-  profile: Profile;
-  updateProfile: (data: Partial<Profile>) => void;
+  profile: UserProfile;
+  dispatch: React.Dispatch<ProfileAction>;
 };
 
-const defaultProfile: Profile = {
+const defaultProfile: UserProfile = {
   name: '',
-  age: '',
+  age: null,
   goals: [],
+  preferences: {
+    fitnessLevel: 'beginner',
+    focus: 'both',
+  },
+};
+
+export const profileReducer = (state: UserProfile, action: ProfileAction): UserProfile => {
+  switch (action.type) {
+    case 'SET_NAME':
+      return { ...state, name: action.payload };
+    case 'SET_AGE':
+      return { ...state, age: action.payload };
+    case 'SET_GOALS':
+      return { ...state, goals: action.payload };
+    case 'SET_PREFERENCES':
+      return { ...state, preferences: { ...state.preferences, ...action.payload } };
+    case 'SET_PROFILE':
+      return { ...state, ...action.payload };
+    case 'RESET_PROFILE':
+      return defaultProfile;
+    default:
+      return state;
+  }
 };
 
 export const UserContext = createContext<UserContextValue>({
   profile: defaultProfile,
-  updateProfile: () => {},
+  dispatch: () => {},
 });
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [profile, setProfile] = useState<Profile>(defaultProfile);
+  const [profile, dispatch] = useReducer(profileReducer, defaultProfile);
 
-  const updateProfile = (data: Partial<Profile>) => setProfile((p) => ({ ...p, ...data }));
-
-  const value = useMemo(() => ({ profile, updateProfile }), [profile]);
+  const value = useMemo(() => ({ profile, dispatch }), [profile]);
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 };
