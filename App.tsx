@@ -9,6 +9,7 @@ import Toast from 'react-native-toast-message';
 import RootNavigator from './src/navigation/RootNavigator';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { UserProvider } from './src/contexts/UserContext';
+import { PlansProvider } from './src/contexts/PlansContext';
 
 enableScreens(true);
 
@@ -39,7 +40,9 @@ export default function App() {
   return (
     <ThemeProvider>
       <UserProvider>
-        <AppContent />
+        <PlansProvider>
+          <AppContent />
+        </PlansProvider>
       </UserProvider>
     </ThemeProvider>
   );
