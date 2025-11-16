@@ -29,7 +29,7 @@ const HomeScreen: React.FC = () => {
 
   const onPressCheckIn = async () => {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Toast.show({ type: 'info', text1: 'Coming Soon', text2: 'Daily check-in feature is under development' });
+    navigation.navigate('CheckIn' as never);
   };
 
   const onPressGeneratePlan = async () => {

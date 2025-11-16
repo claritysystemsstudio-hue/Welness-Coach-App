@@ -10,6 +10,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { UserProvider } from './src/contexts/UserContext';
 import { PlansProvider } from './src/contexts/PlansContext';
+import { TrackingProvider } from './src/contexts/TrackingContext';
 
 enableScreens(true);
 
@@ -41,7 +42,9 @@ export default function App() {
     <ThemeProvider>
       <UserProvider>
         <PlansProvider>
-          <AppContent />
+          <TrackingProvider>
+            <AppContent />
+          </TrackingProvider>
         </PlansProvider>
       </UserProvider>
     </ThemeProvider>
