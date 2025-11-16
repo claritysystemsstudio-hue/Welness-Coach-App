@@ -1,17 +1,24 @@
-import React, { useEffect } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, withSequence } from 'react-native-reanimated';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Toast from 'react-native-toast-message';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../contexts/ThemeContext';
 import { useUser } from '../contexts/UserContext';
+import { usePlans } from '../contexts/PlansContext';
+import { generateWellnessPlan } from '../services/aiService';
 
 const HomeScreen: React.FC = () => {
   const { theme } = useTheme();
   const { profile } = useUser();
+  const { addPlan } = usePlans();
+  const navigation = useNavigation();
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.95);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
     opacity.value = withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) });
@@ -20,8 +27,37 @@ const HomeScreen: React.FC = () => {
 
   const heroStyle = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));
 
-  const onPress = async (type: 'checkin' | 'plan') => {
+  const onPressCheckIn = async () => {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Toast.show({ type: 'info', text1: 'Coming Soon', text2: 'Daily check-in feature is under development' });
+  };
+
+  const onPressGeneratePlan = async () => {
+    if (!profile.name || !profile.age || profile.goals.length === 0) {
+      Toast.show({ type: 'error', text1: 'Profile Required', text2: 'Please complete your profile first' });
+      navigation.navigate('Profile' as never);
+      return;
+    }
+
+    setIsGenerating(true);
+    scale.value = withSequence(
+      withTiming(0.95, { duration: 150 }),
+      withTiming(1, { duration: 300, easing: Easing.elastic(1) })
+    );
+
+    try {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const plan = await generateWellnessPlan(profile);
+      addPlan(plan);
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Toast.show({ type: 'success', text1: 'Plan Generated!', text2: 'Check the Plans tab to view your personalized plan' });
+      setTimeout(() => navigation.navigate('Plans' as never), 600);
+    } catch (error) {
+      console.error('Failed to generate plan:', error);
+      Toast.show({ type: 'error', text1: 'Generation Failed', text2: 'Please try again' });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const hasProfile = profile.name && profile.age && profile.goals.length > 0;
@@ -59,14 +95,32 @@ const HomeScreen: React.FC = () => {
       </Animated.View>
 
       <View style={styles.actions}>
-        <TouchableOpacity accessibilityLabel="Start Daily Check-In" onPress={() => onPress('checkin')} style={[styles.button, { backgroundColor: theme.colors.primary }]}>
+        <TouchableOpacity
+          accessibilityLabel="Start Daily Check-In"
+          onPress={onPressCheckIn}
+          style={[styles.button, { backgroundColor: theme.colors.primary }]}
+        >
           <Ionicons name="pulse" size={20} color={theme.colors.buttonText} />
           <Text style={[styles.buttonText, { color: theme.colors.buttonText }]}>Start Daily Check-In</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity accessibilityLabel="Generate Plan" onPress={() => onPress('plan')} style={[styles.button, { backgroundColor: theme.colors.card, borderColor: theme.colors.border, borderWidth: 1 }]}>
-          <Ionicons name="sparkles" size={20} color={theme.colors.primary} />
-          <Text style={[styles.buttonText, { color: theme.colors.text }]}>Generate Plan</Text>
+        <TouchableOpacity
+          accessibilityLabel="Generate Plan"
+          onPress={onPressGeneratePlan}
+          disabled={isGenerating}
+          style={[
+            styles.button,
+            { backgroundColor: theme.colors.card, borderColor: theme.colors.border, borderWidth: 1, opacity: isGenerating ? 0.6 : 1 },
+          ]}
+        >
+          {isGenerating ? (
+            <ActivityIndicator size="small" color={theme.colors.primary} />
+          ) : (
+            <Ionicons name="sparkles" size={20} color={theme.colors.primary} />
+          )}
+          <Text style={[styles.buttonText, { color: theme.colors.text }]}>
+            {isGenerating ? 'Generating...' : 'Generate My Plan'}
+          </Text>
         </TouchableOpacity>
       </View>
 
